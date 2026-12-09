@@ -11,6 +11,11 @@ Required:
         - subnet_id (required)
 Optional:
     - tags
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -23,6 +28,37 @@ EOT
       private_ip_allocation_method = optional(string)
       subnet_id                    = string
     })
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_resolver_inbound_endpoints : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_resolver_inbound_endpoints : (
+        v.ip_configurations.private_ip_allocation_method == null || (contains(["Dynamic", "Static"], v.ip_configurations.private_ip_allocation_method))
+      )
+    ])
+    error_message = "must be one of: Dynamic, Static"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_resolver_inbound_endpoints : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
