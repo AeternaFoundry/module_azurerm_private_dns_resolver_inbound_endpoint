@@ -46,10 +46,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.private_dns_resolver_inbound_endpoints : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.private_dns_resolver_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_resolver_inbound_endpoints : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.ip_configurations.subnet_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_resolver_inbound_endpoints : (
         v.ip_configurations.private_ip_allocation_method == null || (contains(["Dynamic", "Static"], v.ip_configurations.private_ip_allocation_method))
       )
     ])
-    error_message = "must be one of: Dynamic, Static"
+    error_message = "must be one of: \"Dynamic\", \"Static\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.private_dns_resolver_inbound_endpoints : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
   }
   validation {
     condition = alltrue([
@@ -59,6 +83,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
